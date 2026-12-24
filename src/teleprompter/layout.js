@@ -10,8 +10,8 @@
 
 import { clamp } from "../core/utils.js";
 
-export const MIN_WIDTH = 400;
-export const MIN_HEIGHT = 200;
+export const MIN_WIDTH = 320;
+export const MIN_HEIGHT = 150;
 export const COLLAPSED_HEIGHT = 56;
 export const COLLAPSE_DURATION = 420;
 export const SPEED_RAIL_WINDOW_GUTTER = 74;

@@ -275,8 +275,8 @@ export function createScriptManager({
 
     expandBtn.append(caretIcon, label);
     expandBtn.addEventListener("click", () => {
-      console.log("[Flow Action] Click Expand Script Manager Pill -> Expanding Deck View");
-      console.log("[Flow Transition] Script Manager Expanding -> Studio Deck View");
+      console.log("[TeleOFlow Action] Click Expand Script Manager Pill -> Expanding Deck View");
+      console.log("[TeleOFlow Transition] Script Manager Expanding -> Studio Deck View");
       isCollapsed = false;
       onToggleCollapse(false);
     });
@@ -445,8 +445,8 @@ export function createScriptManager({
 
     collapseBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      console.log("[Flow Action] Click Collapse Script Manager Deck -> Collapsing to Pill");
-      console.log("[Flow Transition] Script Manager Collapsing -> Pill View");
+      console.log("[TeleOFlow Action] Click Collapse Script Manager Deck -> Collapsing to Pill");
+      console.log("[TeleOFlow Transition] Script Manager Collapsing -> Pill View");
       isCollapsed = true;
       isImportMenuOpen = false;
       onToggleCollapse(true);
@@ -606,7 +606,7 @@ export function createScriptManager({
 
       loadBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        console.log(`[Flow Action] Click Load Saved Script -> id=${script.id}, title="${script.title}"`);
+        console.log(`[TeleOFlow Action] Click Load Saved Script -> id=${script.id}, title="${script.title}"`);
         loadScriptRecord(script.id);
       });
 
@@ -623,7 +623,7 @@ export function createScriptManager({
 
       deleteBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        console.log(`[Flow Action] Click Delete Saved Script -> id=${script.id}, title="${script.title}"`);
+        console.log(`[TeleOFlow Action] Click Delete Saved Script -> id=${script.id}, title="${script.title}"`);
         deleteScriptRecord(script.id);
       });
 
@@ -631,7 +631,7 @@ export function createScriptManager({
       row.append(info, actions);
 
       row.addEventListener("click", () => {
-        console.log(`[Flow Action] Click Script Row -> id=${script.id}, title="${script.title}"`);
+        console.log(`[TeleOFlow Action] Click Script Row -> id=${script.id}, title="${script.title}"`);
         loadScriptRecord(script.id);
       });
 

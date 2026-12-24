@@ -11,7 +11,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        mpsc::{sync_channel, SyncSender, TrySendError},
+        mpsc::{sync_channel, Sender, SyncSender, TrySendError},
         Arc, Mutex, MutexGuard,
     },
     thread::{self, JoinHandle},
@@ -26,7 +26,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 use vosk::{CompleteResult, DecodingState, Model, PartialResult, Recognizer, Word};
 
-use crate::{ensure_voice_model_ready_for_model, normalize_voice_language};
+use crate::{
+    ensure_voice_model_ready_for_model, normalize_voice_language,
+    whisper_engine::{self, WhisperState},
+};
 
 const NATIVE_VOICE_EVENT: &str = "flow-native-voice-event";
 const TARGET_SAMPLE_RATE: f32 = 16_000.0;
@@ -167,6 +170,7 @@ struct SharedVoiceState {
     app: AppHandle,
     tracking: Option<ActiveRecognizer>,
     commands: Option<ActiveRecognizer>,
+    whisper: Option<Sender<Vec<i16>>>,
 }
 
 struct ActiveRecognizer {
@@ -208,6 +212,36 @@ pub(crate) fn start_voice_tracking(
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         shared.app = app.clone();
         shared.tracking = Some(recognizer);
+    }
+
+    emit_started_event(&app, "tracking", &language);
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) fn start_whisper_tracking(
+    app: AppHandle,
+    voice_engine: State<'_, VoiceEngineState>,
+    whisper: State<'_, WhisperState>,
+    language: String,
+    sound_input: VoiceInputSettings,
+) -> Result<(), String> {
+    let port = whisper.port().ok_or_else(|| "Whisper is not running".to_string())?;
+    let mut engine = voice_engine.lock();
+    let language = normalize_voice_language(&language).to_string();
+    engine.ensure_capture(&app, &sound_input)?;
+
+    if let Some(shared) = &engine.shared {
+        let mut shared = shared
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        shared.app = app.clone();
+        shared.tracking = None;
+        shared.whisper = Some(whisper_engine::spawn_worker(
+            app.clone(),
+            port,
+            language.clone(),
+        ));
     }
 
     emit_started_event(&app, "tracking", &language);
@@ -380,6 +414,7 @@ impl VoiceEngine {
             app: app.clone(),
             tracking: None,
             commands: None,
+            whisper: None,
         }));
         let capture =
             build_capture_session(&device, &supported_config, settings.clone(), shared.clone())?;
@@ -408,6 +443,7 @@ impl VoiceEngine {
             let mut shared = shared
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
+            shared.whisper = None;
             if let Some(recognizer) = shared.tracking.take() {
                 let language = recognizer.language.clone();
                 flush_recognizer(&shared.app, "tracking", recognizer);
@@ -470,7 +506,7 @@ impl VoiceEngine {
             .as_ref()
             .and_then(|shared| {
                 let shared = shared.lock().ok()?;
-                Some(shared.tracking.is_none() && shared.commands.is_none())
+                Some(shared.tracking.is_none() && shared.commands.is_none() && shared.whisper.is_none())
             })
             .unwrap_or(true);
 
@@ -836,6 +872,10 @@ fn process_audio_chunk(shared: &Arc<Mutex<SharedVoiceState>>, samples: &[i16]) {
 
     let app = shared.app.clone();
 
+    if let Some(whisper) = &shared.whisper {
+        let _ = whisper.send(samples.to_vec());
+    }
+
     if let Some(tracking) = shared.tracking.as_mut() {
         feed_recognizer_in_batches(&app, "tracking", tracking, samples);
     }
@@ -1194,6 +1234,38 @@ fn emit_stopped_event(app: &AppHandle, channel: &str, language: &str) {
             words: None,
             debug: None,
             error: None,
+        },
+    );
+}
+
+pub(crate) fn emit_tracking_text(app: &AppHandle, stage: &str, language: &str, text: String) {
+    emit_native_voice_event(
+        app,
+        NativeVoiceEvent {
+            channel: "tracking".into(),
+            stage: stage.into(),
+            language: language.into(),
+            text: Some(text),
+            confidence: None,
+            words: None,
+            debug: None,
+            error: None,
+        },
+    );
+}
+
+pub(crate) fn emit_tracking_error(app: &AppHandle, error: String) {
+    emit_native_voice_event(
+        app,
+        NativeVoiceEvent {
+            channel: "tracking".into(),
+            stage: "error".into(),
+            language: normalize_voice_language("en-US").into(),
+            text: None,
+            confidence: None,
+            words: None,
+            debug: None,
+            error: Some(error),
         },
     );
 }

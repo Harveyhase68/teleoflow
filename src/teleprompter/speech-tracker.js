@@ -17,6 +17,7 @@ import {
   VOICE_TRACKING_PARTIAL_MIN_INTERVAL_MS
 } from "./voice-constants.js";
 import { tokenizeNormalizedText } from "./prompt-renderer.js";
+import { buildScriptTokens, matchUtterance, normalizeSpokenWord } from "./voice-matcher.js";
 
 export function isStrongPartialVoiceMatch(spokenToken, scriptToken) {
   if (!spokenToken || !scriptToken) {
@@ -100,6 +101,51 @@ export function createSpeechTracker({
   let voiceTrackingAdvanceLastStepAt = 0;
   let pendingForwardVoiceSkip = null;
   let voiceTranscript = "";
+
+  // Whisper sends the whole current utterance again and again, so matching always
+  // starts at the word that was unread when the utterance began.
+  let whisperAnchor = null;
+  let whisperTarget = 0;
+  let whisperSeenIndex = 0;
+
+  function resetWhisperCursor() {
+    whisperAnchor = null;
+  }
+
+  function applyWhisperTranscript(text, isFinal) {
+    const language = getVoiceLanguageTag();
+    const words = getWordNodes().map((node) => node.textContent || "");
+    const script = buildScriptTokens(words, language);
+    const currentIndex = getCurrentIndex();
+
+    // The reader clicked a word or restarted: continue from there.
+    const jumped = currentIndex < whisperSeenIndex || currentIndex > whisperTarget;
+    if (whisperAnchor === null || jumped) {
+      whisperAnchor = currentIndex;
+      whisperTarget = currentIndex;
+    }
+    whisperSeenIndex = currentIndex;
+
+    const start = script.findIndex((token) => token.wordIndex >= whisperAnchor);
+    if (start >= 0) {
+      const matched = matchUtterance(script, start, normalizeSpokenWord(text, language), {
+        accuracy: Number(state.voiceTracking?.matchAccuracy) || 0.7,
+        language,
+        looseStart: whisperAnchor > 0
+      });
+
+      if (matched >= 0) {
+        const wordIndex = script[matched].wordIndex;
+        if (wordIndex > whisperTarget) {
+          whisperTarget = wordIndex;
+          applyVoiceTrackingMatch({ matchedWordIndex: wordIndex }, { immediate: false });
+        }
+        if (isFinal) {
+          whisperAnchor = wordIndex + 1;
+        }
+      }
+    }
+  }
 
   function getVoiceLineWindow(radius = 3) {
     const lineGroups = getLineGroups();
@@ -560,6 +606,10 @@ export function createSpeechTracker({
   }
 
   function applyVoiceTrackingWordHints(words, options = {}) {
+    if (voiceRecognition?.whisper) {
+      return false;
+    }
+
     const { confidence = 0, isFinal = false } = options;
     if (!Array.isArray(words) || !words.length) {
       return false;
@@ -680,6 +730,7 @@ export function createSpeechTracker({
     lastVoiceTrackingPartialKey = "";
     stopVoiceTrackingAdvance();
     clearPendingForwardVoiceSkip();
+    resetWhisperCursor();
 
     if (voiceRecognition?.engine === "native" && invoke) {
       try {
@@ -721,6 +772,11 @@ export function createSpeechTracker({
     }
 
     if (getActivePromptWaitCardId()) {
+      return;
+    }
+
+    if (voiceRecognition?.whisper) {
+      applyWhisperTranscript(text, isFinal);
       return;
     }
 
@@ -772,7 +828,7 @@ export function createSpeechTracker({
 
   async function startVoiceTracking() {
     if (!invoke) {
-      throw new Error("Vosk voice recognition is not supported");
+      throw new Error("Voice recognition is not supported");
     }
 
     if (voiceRecognition?.engine === "native") {
@@ -790,14 +846,23 @@ export function createSpeechTracker({
       const languageTag = getVoiceLanguageTag();
       rebuildNormalizedScriptTokenMap(languageTag);
       await ensureNativeVoiceEventListener();
-      const grammar = getTrackingAndCommandGrammar(languageTag);
-      await invoke("start_voice_tracking", buildNativeVoicePayload(languageTag, { grammar }));
+      const useWhisper = state.voiceTracking?.engine !== "vosk";
+      if (useWhisper) {
+        // Loading the model takes a few seconds the first time.
+        if (ui.statusLabel) ui.statusLabel.textContent = "Whisper …";
+        await invoke("prepare_whisper", { whisperDir: state.voiceTracking?.whisperDir || "" });
+        if (session !== voiceTrackingSession) return;
+        await invoke("start_whisper_tracking", buildNativeVoicePayload(languageTag));
+      } else {
+        const grammar = getTrackingAndCommandGrammar(languageTag);
+        await invoke("start_voice_tracking", buildNativeVoicePayload(languageTag, { grammar }));
+      }
       if (session !== voiceTrackingSession) {
         await invoke("stop_voice_tracking").catch(() => {});
         return;
       }
 
-      voiceRecognition = { engine: "native" };
+      voiceRecognition = { engine: "native", whisper: useWhisper };
       activeVoiceTrackingLanguageTag = languageTag;
       lastVoiceTrackingAudioProcessAt = performance.now();
 

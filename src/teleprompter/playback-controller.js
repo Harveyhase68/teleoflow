@@ -97,7 +97,7 @@ export function createPlaybackController({
 
   function reCenterPlaybackPosition() {
     if (!isPlaying || isPaused || !ui.promptViewport) return;
-    console.log(`[Flow Transition] Teleprompter Manual Scroll Timer Expired -> Smoothly re-centering to word #${currentIndex + 1}`);
+    console.log(`[TeleOFlow Transition] Teleprompter Manual Scroll Timer Expired -> Smoothly re-centering to word #${currentIndex + 1}`);
     const wordNodes = getWordNodes();
     const node = wordNodes[currentIndex];
     if (node) {
@@ -112,7 +112,7 @@ export function createPlaybackController({
     }
 
     if (!isUserManualScrolling) {
-      console.log("[Flow Transition] Teleprompter Manual Scroll Engaged -> Programmatic scrolling locked for 5 seconds");
+      console.log("[TeleOFlow Transition] Teleprompter Manual Scroll Engaged -> Programmatic scrolling locked for 5 seconds");
     }
 
     isUserManualScrolling = true;
@@ -664,7 +664,7 @@ export function createPlaybackController({
     setReadingMode(false);
     clearPlayback();
     onPlaybackStateChange({ immediate: true });
-    console.log("[Flow Transition] Reading Mode Stopped -> Teleprompter in Standby");
+    console.log("[TeleOFlow Transition] Reading Mode Stopped -> Teleprompter in Standby");
 
     if (reset) {
       currentIndex = 0;
@@ -695,7 +695,7 @@ export function createPlaybackController({
       setPlaybackCountdownVisible(false);
       isPaused = true;
       onPlaybackStateChange({ immediate: true });
-      console.log("[Flow Transition] Playback Paused (Aborted Countdown)");
+      console.log("[TeleOFlow Transition] Playback Paused (Aborted Countdown)");
       updatePlaybackIndicators(true);
       updatePlayButtons();
       syncVoiceCommandListener();
@@ -709,7 +709,7 @@ export function createPlaybackController({
     const activeMode = getActiveMode();
     isPaused = true;
     onPlaybackStateChange({ immediate: true });
-    console.log("[Flow Transition] Playback Paused");
+    console.log("[TeleOFlow Transition] Playback Paused");
 
     if (activeMode !== "arrow" && activeMode !== "voice") {
       clearPlayback();
@@ -728,7 +728,7 @@ export function createPlaybackController({
 
     isResuming = true;
     const activeMode = getActiveMode();
-    console.log(`[Flow Transition] Playback Resuming (Mode: ${activeMode})`);
+    console.log(`[TeleOFlow Transition] Playback Resuming (Mode: ${activeMode})`);
     try {
       const countdownCompleted = await runPlaybackCountdown();
       if (!countdownCompleted || !isPlaying || !isPaused) {
@@ -1103,7 +1103,7 @@ export function createPlaybackController({
     syncVoiceCommandListener();
 
     const activeMode = getActiveMode();
-    console.log(`[Flow Transition] Reading Mode Started (Mode: ${activeMode}, Speed: ${state.speed} WPM)`);
+    console.log(`[TeleOFlow Transition] Reading Mode Started (Mode: ${activeMode}, Speed: ${state.speed} WPM)`);
     const countdownCompleted = await runPlaybackCountdown();
     if (!countdownCompleted || !isPlaying || isPaused) {
       return;
@@ -1152,7 +1152,7 @@ export function createPlaybackController({
     const clampedIndex = Math.max(0, Math.min(Math.max(0, wordNodes.length - 1), Number(targetIndex) || 0));
     currentIndex = clampedIndex;
     currentWordStartTime = performance.now();
-    console.log(`[Flow Transition] Reading Position Jumped -> Word #${clampedIndex + 1} of ${wordNodes.length}`);
+    console.log(`[TeleOFlow Transition] Reading Position Jumped -> Word #${clampedIndex + 1} of ${wordNodes.length}`);
     updateWordState(true);
     updatePlaybackIndicators(true);
   }

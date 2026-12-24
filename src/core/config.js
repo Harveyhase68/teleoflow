@@ -17,7 +17,7 @@ function deepFreeze(obj) {
 }
 
 export const defaultState = deepFreeze({
-  script: "Welcome to Flow. Add your own script from the text page and this teleprompter will highlight the next word while softly dimming the rest.",
+  script: "Welcome to TeleOFlow. Add your own script from the text page and this teleprompter will highlight the next word while softly dimming the rest.",
   speed: 120,
   groqKey: "",
   groqPrompt: "",
@@ -40,7 +40,8 @@ export const defaultState = deepFreeze({
     hideFromCapture: false,
     useSystemTray: true,
     preventSleep: false,
-    clickthroughShortcutEnabled: false
+    clickthroughShortcutEnabled: false,
+    ghostOpacity: 35
   },
   remote: {
     provider: "cloud",
@@ -89,7 +90,10 @@ export const defaultState = deepFreeze({
     customHighlightColor: ""
   },
   voiceTracking: {
-    confidenceThreshold: 0.35
+    confidenceThreshold: 0.35,
+    engine: "whisper",
+    matchAccuracy: 0.7,
+    whisperDir: ""
   },
   modules: {
     scriptManager: false,

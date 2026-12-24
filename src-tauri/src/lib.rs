@@ -44,6 +44,7 @@ use vosk::{set_log_level, LogLevel};
 use zip::ZipArchive;
 
 mod voice_engine;
+mod whisper_engine;
 
 #[cfg(windows)]
 use windows::core::{HSTRING, PCWSTR};
@@ -82,7 +83,7 @@ const VOICE_MODEL_REGISTRY_FILE_NAME: &str = "voice-model-registry.json";
 const SETTINGS_WINDOW_WIDTH: f64 = 620.0;
 const SETTINGS_WINDOW_HEIGHT: f64 = 700.0;
 const UPDATER_FEED_URL: &str =
-    "https://github.com/LumoRez07/Flow/releases/latest/download/latest.json";
+    "https://github.com/Harveyhase68/teleoflow/releases/latest/download/latest.json";
 const WEBVIEW2_CONSUMER_DOWNLOAD_URL: &str =
     "https://developer.microsoft.com/microsoft-edge/webview2/consumer/";
 #[cfg(windows)]
@@ -1155,7 +1156,7 @@ fn load_dev_tray_icon() -> tauri::Result<Image<'static>> {
 #[cfg(windows)]
 fn show_startup_error_dialog(message: &str) {
     let text = HSTRING::from(message);
-    let title = HSTRING::from("Flow startup error");
+    let title = HSTRING::from("TeleOFlow startup error");
 
     let _ = unsafe {
         MessageBoxW(
@@ -1255,7 +1256,7 @@ fn ensure_webview2_runtime_available() -> bool {
     }
 
     show_startup_error_dialog(
-        "Flow requires the Microsoft Edge WebView2 Runtime to start, but it does not appear to be installed correctly on this PC.\n\nClick OK to open Microsoft's official WebView2 Runtime download page. After installing it, launch Flow again.",
+        "TeleOFlow requires the Microsoft Edge WebView2 Runtime to start, but it does not appear to be installed correctly on this PC.\n\nClick OK to open Microsoft's official WebView2 Runtime download page. After installing it, launch TeleOFlow again.",
     );
     open_webview2_download_page();
     false
@@ -1269,7 +1270,7 @@ fn ensure_webview2_runtime_available() -> bool {
 fn format_startup_error_message(error: &tauri::Error) -> String {
     format!(
         concat!(
-            "Flow could not start the desktop runtime.\n\n",
+            "TeleOFlow could not start the desktop runtime.\n\n",
             "Common causes on Windows:\n",
             "- Microsoft Edge WebView2 Runtime is missing, outdated, or blocked by Group Policy.\n",
             "- Security software prevented the embedded webview from starting.\n",
@@ -1400,18 +1401,18 @@ fn ensure_window(
 
 fn ensure_aux_window(app: &tauri::AppHandle, kind: &str) -> Result<&'static str, String> {
     let (label, title, path, width, height) = match kind {
-        "input" => ("input", "Flow Text", "input.html", 860.0, 860.0),
+        "input" => ("input", "TeleOFlow Text", "input.html", 860.0, 860.0),
         "settings" => (
             "settings",
-            "Flow Settings",
+            "TeleOFlow Settings",
             "settings.html",
             SETTINGS_WINDOW_WIDTH,
             SETTINGS_WINDOW_HEIGHT,
         ),
-        "about" => ("about", "About Flow", "about.html", 520.0, 420.0),
+        "about" => ("about", "About TeleOFlow", "about.html", 520.0, 420.0),
         "remote-inbox" => (
             "remote-inbox",
-            "Flow Notifications",
+            "TeleOFlow Notifications",
             "remote-inbox.html",
             260.0,
             96.0,
@@ -1518,6 +1519,9 @@ fn remove_tray_icon(app: &tauri::AppHandle) {
 }
 
 fn exit_app(app: &tauri::AppHandle) {
+    if let Some(whisper) = app.try_state::<whisper_engine::WhisperState>() {
+        whisper.shutdown();
+    }
     remove_tray_icon(app);
     app.exit(0);
 }
@@ -1671,6 +1675,11 @@ fn set_clickthrough_impl(
 
     main.set_ignore_cursor_events(enabled)
         .map_err(|error| error.to_string())?;
+
+    // The ghost overlay must stay above the app that receives the clicks.
+    if enabled {
+        let _ = main.set_always_on_top(true);
+    }
 
     let mut clickthrough_active = desktop
         .clickthrough_active
@@ -2110,16 +2119,16 @@ fn read_import_file(path: String) -> Result<ImportedFilePayload, String> {
 }
 
 fn setup_aux_windows(app: &tauri::AppHandle) -> tauri::Result<()> {
-    ensure_window(app, "input", "Flow Text", "input.html", 860.0, 860.0)?;
+    ensure_window(app, "input", "TeleOFlow Text", "input.html", 860.0, 860.0)?;
     ensure_window(
         app,
         "settings",
-        "Flow Settings",
+        "TeleOFlow Settings",
         "settings.html",
         SETTINGS_WINDOW_WIDTH,
         SETTINGS_WINDOW_HEIGHT,
     )?;
-    ensure_window(app, "about", "About Flow", "about.html", 520.0, 420.0)?;
+    ensure_window(app, "about", "About TeleOFlow", "about.html", 520.0, 420.0)?;
 
     Ok(())
 }
@@ -2807,6 +2816,7 @@ pub fn run() {
         .manage(desktop_state)
         .manage(voice_model_downloads)
         .manage(voice_engine_state)
+        .manage(whisper_engine::WhisperState::default())
         .plugin(prevent)
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
@@ -2839,6 +2849,8 @@ pub fn run() {
             download_voice_model,
             voice_engine::list_input_devices,
             voice_engine::start_voice_tracking,
+            voice_engine::start_whisper_tracking,
+            whisper_engine::prepare_whisper,
             voice_engine::stop_voice_tracking,
             voice_engine::start_voice_command_listener,
             voice_engine::stop_voice_command_listener,
@@ -2881,6 +2893,30 @@ pub fn run() {
                 },
             ) {
                 log_backend_error("global shortcut registration", &error);
+            }
+
+            // Always registered: without them a click-through window could not be reached.
+            for (shortcut, ghost) in [("Ctrl+Shift+F9", false), ("Ctrl+Shift+F10", true)] {
+                if let Err(error) = app.handle().global_shortcut().on_shortcut(
+                    shortcut,
+                    move |app, _shortcut, event| {
+                        if event.state != ShortcutState::Pressed {
+                            return;
+                        }
+                        let Some(desktop) = app.try_state::<DesktopState>() else {
+                            return;
+                        };
+                        let _ = set_clickthrough_impl(app, &desktop, ghost);
+                        if !ghost {
+                            if let Some(main) = app.get_webview_window("main") {
+                                let _ = main.show();
+                                let _ = main.set_focus();
+                            }
+                        }
+                    },
+                ) {
+                    log_backend_error("global shortcut registration", &error);
+                }
             }
 
             if let Some(desktop) = app.try_state::<DesktopState>() {

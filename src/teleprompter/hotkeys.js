@@ -40,14 +40,14 @@ export function createHotkeyManager({
 
     if (!hasNativeInvoke() && event.ctrlKey && event.shiftKey && event.code === "KeyX" && currentAppState.desktop?.clickthroughShortcutEnabled) {
       event.preventDefault();
-      console.log("[Flow Action] Hotkey Pressed -> Ctrl+Shift+X (Toggle Clickthrough)");
+      console.log("[TeleOFlow Action] Hotkey Pressed -> Ctrl+Shift+X (Toggle Clickthrough)");
       toggleClickthroughMode().catch(console.error);
       return;
     }
 
     if (!event.ctrlKey && !event.metaKey && !event.altKey && event.code === "KeyP") {
       event.preventDefault();
-      console.log(`[Flow Action] Hotkey Pressed -> KeyP (isPlaying=${isPlaying}, isPaused=${isPaused})`);
+      console.log(`[TeleOFlow Action] Hotkey Pressed -> KeyP (isPlaying=${isPlaying}, isPaused=${isPaused})`);
       if (isPlaying || isPaused) {
         stopPlayback(false);
       } else {
@@ -58,21 +58,21 @@ export function createHotkeyManager({
 
     if (!event.ctrlKey && !event.metaKey && !event.altKey && event.code === "KeyR") {
       event.preventDefault();
-      console.log("[Flow Action] Hotkey Pressed -> KeyR (Stop & Reset)");
+      console.log("[TeleOFlow Action] Hotkey Pressed -> KeyR (Stop & Reset)");
       stopPlayback(true);
       return;
     }
 
     if (!event.ctrlKey && !event.metaKey && !event.altKey && event.code === "PageUp") {
       event.preventDefault();
-      console.log("[Flow Action] Hotkey Pressed -> PageUp (Scroll Backward)");
+      console.log("[TeleOFlow Action] Hotkey Pressed -> PageUp (Scroll Backward)");
       scrollBackward();
       return;
     }
 
     if (event.code === "Space" && (isPlaying || isPaused)) {
       event.preventDefault();
-      console.log(`[Flow Action] Hotkey Pressed -> Space (Toggle Pause, currently isPaused=${isPaused})`);
+      console.log(`[TeleOFlow Action] Hotkey Pressed -> Space (Toggle Pause, currently isPaused=${isPaused})`);
       togglePause();
       return;
     }
@@ -80,14 +80,14 @@ export function createHotkeyManager({
     if (!event.ctrlKey && !event.metaKey && !event.altKey && (isPlaying || isPaused)) {
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        console.log("[Flow Action] Hotkey Pressed -> ArrowRight (Speed Up)");
+        console.log("[TeleOFlow Action] Hotkey Pressed -> ArrowRight (Speed Up)");
         adjustSpeed(event.repeat ? 4 : 2);
         return;
       }
 
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        console.log("[Flow Action] Hotkey Pressed -> ArrowLeft (Speed Down)");
+        console.log("[TeleOFlow Action] Hotkey Pressed -> ArrowLeft (Speed Down)");
         adjustSpeed(event.repeat ? -4 : -2);
         return;
       }
@@ -97,7 +97,7 @@ export function createHotkeyManager({
       const direction = event.key === "ArrowDown" ? 1 : -1;
       if (isPlaying || isPaused || activeMode === "arrow") {
         event.preventDefault();
-        console.log(`[Flow Action] Hotkey Pressed -> ${event.key} (Direction ${direction})`);
+        console.log(`[TeleOFlow Action] Hotkey Pressed -> ${event.key} (Direction ${direction})`);
         if (!event.repeat) {
           stepPlaybackArrow(direction);
           startPlaybackArrowHold(direction);
@@ -120,7 +120,7 @@ export function createHotkeyManager({
     }
 
     const activeMode = getActiveMode();
-    if (activeMode !== "highlight" && activeMode !== "line") {
+    if (!["highlight", "line", "voice"].includes(activeMode)) {
       return;
     }
 
@@ -129,7 +129,7 @@ export function createHotkeyManager({
       return;
     }
 
-    if (activeMode === "highlight") {
+    if (activeMode === "highlight" || activeMode === "voice") {
       jumpToIndex(wordIndex);
       return;
     }

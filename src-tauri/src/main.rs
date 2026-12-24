@@ -12,5 +12,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    flow_lib::run()
+    teleoflow_lib::run()
 }

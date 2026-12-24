@@ -7433,3 +7433,84 @@ body[data-language="ar"] .milestone-meta {
   flex-direction: row-reverse;
   justify-content: flex-end;
 }
+
+/* === Free move / resize grips and ghost (click-through) mode === */
+body[data-page="teleprompter"] .teleprompter-app > .resize-grip {
+  position: absolute;
+  z-index: 20;
+}
+.teleprompter-app > .resize-grip-n { top: 0; left: 16px; right: 16px; height: 6px; cursor: ns-resize; }
+.teleprompter-app > .resize-grip-s { bottom: 0; left: 16px; right: 16px; height: 6px; cursor: ns-resize; }
+.teleprompter-app > .resize-grip-w { left: 0; top: 16px; bottom: 16px; width: 7px; cursor: ew-resize; }
+.teleprompter-app > .resize-grip-e { right: 0; top: 16px; bottom: 16px; width: 7px; cursor: ew-resize; }
+.teleprompter-app > .resize-grip-nw { top: 0; left: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.teleprompter-app > .resize-grip-ne { top: 0; right: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.teleprompter-app > .resize-grip-sw { bottom: 0; left: 0; width: 18px; height: 18px; cursor: nesw-resize; }
+.teleprompter-app > .resize-grip-se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+
+/* Visible corner marker so the window is obviously resizable. */
+.teleprompter-app > .resize-grip-se::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--theme-text);
+  border-bottom: 2px solid var(--theme-text);
+  opacity: 0.55;
+}
+
+body[data-page="teleprompter"] .teleprompter-app > .move-grip {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--theme-text);
+  background: color-mix(in srgb, var(--theme-panel-bg) 80%, transparent);
+  opacity: 0.55;
+  cursor: move;
+  user-select: none;
+}
+body[data-page="teleprompter"] .teleprompter-app > .move-grip:hover { opacity: 1; }
+body.teleprompter-collapsed .resize-grip,
+body.teleprompter-collapsed .move-grip { display: none; }
+
+body[data-page="teleprompter"].ghost-mode .teleprompter-app {
+  background-color: color-mix(in srgb, var(--theme-shell-solid, var(--theme-panel-bg)) var(--ghost-opacity, 35%), transparent);
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body.ghost-mode .teleprompter-toolbar,
+body.ghost-mode .teleprompter-footer,
+body.ghost-mode .floating-controls,
+body.ghost-mode .top-hover-trigger,
+body.ghost-mode .resize-grip,
+body.ghost-mode .move-grip,
+body.ghost-mode .teleprompter-speed-rail {
+  visibility: hidden;
+}
+body.ghost-mode .teleprompter-copy {
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+.plain-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--theme-panel-border);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+.plain-select option {
+  background: var(--theme-shell-solid, var(--theme-panel-bg));
+  color: var(--theme-text);
+}

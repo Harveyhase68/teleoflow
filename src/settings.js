@@ -125,6 +125,15 @@ const ui = {
   voiceConfidenceGroup: document.querySelector("#voiceConfidenceGroup"),
   voiceConfidenceInput: document.querySelector("#voiceConfidenceInput"),
   voiceConfidenceValue: document.querySelector("#voiceConfidenceValue"),
+  voiceEngineGroup: document.querySelector("#voiceEngineGroup"),
+  voiceEngineSelect: document.querySelector("#voiceEngineSelect"),
+  whisperGroup: document.querySelector("#whisperGroup"),
+  voiceModelCard: document.querySelector("#voiceModelCard"),
+  matchAccuracyInput: document.querySelector("#matchAccuracyInput"),
+  matchAccuracyValue: document.querySelector("#matchAccuracyValue"),
+  whisperDirInput: document.querySelector("#whisperDirInput"),
+  ghostOpacityInput: document.querySelector("#ghostOpacityInput"),
+  ghostOpacityValue: document.querySelector("#ghostOpacityValue"),
   voiceLanguageGroup: document.querySelector("#voiceLanguageGroup"),
   voiceLanguagePicker: document.querySelector("#voiceLanguagePicker"),
   voiceLanguageSelect: document.querySelector("#voiceLanguageSelect"),
@@ -1886,6 +1895,8 @@ function updateValueLabels() {
   ui.heightValue.textContent = `${ui.heightInput.value} px`;
   ui.scrollStartDelayValue.textContent = `${ui.scrollStartDelayInput.value} s`;
   ui.voiceConfidenceValue.textContent = formatVoiceConfidenceThreshold(parseLocaleNumber(ui.voiceConfidenceInput.value) / 100);
+  ui.matchAccuracyValue.textContent = `${ui.matchAccuracyInput.value}%`;
+  ui.ghostOpacityValue.textContent = `${ui.ghostOpacityInput.value}%`;
   ui.appOpacityValue.textContent = `${ui.appOpacityInput.value}%`;
   ui.textSizeValue.textContent = `${ui.textSizeInput.value}%`;
   ui.textOpacityValue.textContent = `${ui.textOpacityInput.value}%`;
@@ -1928,8 +1939,12 @@ function updateAppearanceAvailability() {
   ui.voiceLanguageSelect.disabled = !isVoiceMode;
   ui.voiceStyleGroup.classList.toggle("hidden", !isVoiceMode);
   ui.voiceStyleSelect.disabled = !isVoiceMode;
-  ui.voiceConfidenceGroup.classList.toggle("hidden", !isVoiceMode);
-  ui.voiceConfidenceInput.disabled = !isVoiceMode;
+  const isWhisper = ui.voiceEngineSelect.value !== "vosk";
+  ui.voiceEngineGroup.classList.toggle("hidden", !isVoiceMode);
+  ui.whisperGroup.classList.toggle("hidden", !isVoiceMode || !isWhisper);
+  ui.voiceModelCard.classList.toggle("hidden", isWhisper);
+  ui.voiceConfidenceGroup.classList.toggle("hidden", !isVoiceMode || isWhisper);
+  ui.voiceConfidenceInput.disabled = !isVoiceMode || isWhisper;
   ui.textColorInput.disabled = false;
 
   if (isVoiceMode) {
@@ -2479,6 +2494,10 @@ function fillForm() {
   ui.modeSelect.value = state.appearance?.mode || defaultState.appearance.mode;
   setSliderValue(ui.scrollStartDelayInput, state.appearance?.scrollStartDelaySeconds ?? defaultState.appearance.scrollStartDelaySeconds);
   setSliderValue(ui.voiceConfidenceInput, normalizeVoiceConfidenceThreshold(state.voiceTracking?.confidenceThreshold) * 100);
+  ui.voiceEngineSelect.value = state.voiceTracking?.engine === "vosk" ? "vosk" : "whisper";
+  setSliderValue(ui.matchAccuracyInput, Math.round((Number(state.voiceTracking?.matchAccuracy) || 0.7) * 100));
+  ui.whisperDirInput.value = state.voiceTracking?.whisperDir || "";
+  setSliderValue(ui.ghostOpacityInput, state.desktop?.ghostOpacity ?? 35);
   ui.fontSelect.value = state.appearance?.fontFamily || defaultState.appearance.fontFamily;
   ui.languageSelect.value = state.language || defaultState.language;
   syncRemoteSessionFields();
@@ -2609,7 +2628,8 @@ function collectFormState() {
     hideFromCapture: ui.hideFromCaptureInput.checked,
     useSystemTray: ui.useSystemTrayInput.checked,
     preventSleep: ui.preventSleepInput.checked,
-    clickthroughShortcutEnabled: ui.clickthroughShortcutInput.checked
+    clickthroughShortcutEnabled: ui.clickthroughShortcutInput.checked,
+    ghostOpacity: parseLocaleNumber(ui.ghostOpacityInput.value)
   };
   state.modules = {
     scriptManager: Boolean(ui.showScriptManagerInput?.checked),
@@ -2625,7 +2645,10 @@ function collectFormState() {
   state.voiceTracking = {
     ...(defaultState.voiceTracking || {}),
     ...(state.voiceTracking || {}),
-    confidenceThreshold: normalizeVoiceConfidenceThreshold(parseLocaleNumber(ui.voiceConfidenceInput.value) / 100)
+    confidenceThreshold: normalizeVoiceConfidenceThreshold(parseLocaleNumber(ui.voiceConfidenceInput.value) / 100),
+    engine: ui.voiceEngineSelect.value,
+    matchAccuracy: parseLocaleNumber(ui.matchAccuracyInput.value) / 100,
+    whisperDir: ui.whisperDirInput.value.trim()
   };
   state.appearance = {
     ...defaultState.appearance,
@@ -2887,7 +2910,7 @@ async function bootSettingsPage() {
 
   [
     ui.xInput, ui.yInput, ui.widthInput, ui.heightInput, ui.scrollStartDelayInput,
-    ui.voiceConfidenceInput, ui.appOpacityInput, ui.textSizeInput, ui.textOpacityInput,
+    ui.voiceConfidenceInput, ui.matchAccuracyInput, ui.ghostOpacityInput, ui.appOpacityInput, ui.textSizeInput, ui.textOpacityInput,
     ui.soundInputNoiseGateInput, ui.soundInputGainInput,
     ui.cornerRadiusInput, ui.cardRadiusInput, ui.borderWidthInput, ui.borderOpacityInput, ui.glassBlurInput, ui.companionOpacityInput
   ].forEach((input) => {
@@ -2992,7 +3015,7 @@ async function bootSettingsPage() {
     scheduleApply();
   });
 
-  [ui.presetSelect, ui.modeSelect, ui.voiceLanguageSelect, ui.voiceStyleSelect, ui.soundInputDeviceSelect, ui.fontSelect, ui.languageSelect, ui.themeSelect, ui.styleSelect, ui.textColorInput].forEach((input) => {
+  [ui.presetSelect, ui.modeSelect, ui.voiceLanguageSelect, ui.voiceStyleSelect, ui.voiceEngineSelect, ui.whisperDirInput, ui.soundInputDeviceSelect, ui.fontSelect, ui.languageSelect, ui.themeSelect, ui.styleSelect, ui.textColorInput].forEach((input) => {
     input.addEventListener("input", scheduleApply);
     input.addEventListener("change", scheduleApply);
   });

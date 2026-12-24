@@ -37,6 +37,7 @@ import {
 import { getProModule } from "./core/pro-loader.js";
 import { createAutoUpdater } from "./teleprompter/auto-updater.js";
 import { createWindowManager } from "./teleprompter/window-manager.js";
+import { createWindowAdjuster } from "./teleprompter/window-adjust.js";
 import { createViewStateController } from "./teleprompter/view-state.js";
 import { createHotkeyManager } from "./teleprompter/hotkeys.js";
 import { createPromptRenderer } from "./teleprompter/prompt-renderer.js";
@@ -531,6 +532,26 @@ const windowManager = createWindowManager({
   tauriDpi,
   tauriEvent,
   invoke
+});
+
+const windowAdjuster = createWindowAdjuster({
+  state,
+  saveState,
+  getSpeedRailWindowGutter: () => getSpeedRailWindowGutter(),
+  getSidePanelWindowGutter: () => viewStateController?.getSidePanelWindowGutter?.() ?? 0,
+  getBottomDockWindowGutter: () => viewStateController?.getBottomDockWindowGutter?.() ?? 0,
+  setSpeedRailGutter: (value) => setSpeedRailGutter(value),
+  getIsCollapsed: () => isCollapsed,
+  onResized: () => {
+    // Play mode freezes the viewport size for the font size, so measure again.
+    if (document.body.classList.contains("reading-mode")) {
+      setReadingMode(true);
+      applyResponsiveText();
+      updateWordState(true);
+      return;
+    }
+    applyResponsiveText();
+  }
 });
 
 const promptRenderer = createPromptRenderer({
@@ -1651,6 +1672,14 @@ function jumpToIndex(targetIndex) {
   const nextIndex = clamp(targetIndex, 0, wordNodes.length - 1);
   currentIndex = nextIndex;
 
+  // In voice mode the recognizer keeps running; only the reading position moves.
+  if (getActiveMode() === "voice") {
+    stopVoiceTrackingAdvance();
+    playbackController.jumpToWordIndex(nextIndex);
+    syncPlaybackControllerState();
+    return;
+  }
+
   const totalScrollable = refreshPromptViewportMetrics();
   const activeLineIndex = lineIndexByWord[currentIndex] ?? 0;
   const targetTop = playbackController.getLineTargetTop(activeLineIndex);
@@ -1784,12 +1813,12 @@ function refreshFromStorage() {
 
 function wireEvents() {
   ui.speedDownButton.addEventListener("click", () => {
-    console.log(`[Flow Action] Click Speed Down Button -> newSpeed=${state.speed - 10}`);
+    console.log(`[TeleOFlow Action] Click Speed Down Button -> newSpeed=${state.speed - 10}`);
     adjustSpeed(-10);
   });
 
   ui.speedUpButton.addEventListener("click", () => {
-    console.log(`[Flow Action] Click Speed Up Button -> newSpeed=${state.speed + 10}`);
+    console.log(`[TeleOFlow Action] Click Speed Up Button -> newSpeed=${state.speed + 10}`);
     adjustSpeed(10);
   });
 
@@ -1814,7 +1843,7 @@ function wireEvents() {
     setSpeedValue(ui.speedRailSlider.value);
   });
   ui.speedRailSlider.addEventListener("change", () => {
-    console.log(`[Flow Action] Change Speed Rail Slider -> ${ui.speedRailSlider.value} WPM`);
+    console.log(`[TeleOFlow Action] Change Speed Rail Slider -> ${ui.speedRailSlider.value} WPM`);
     syncSliderProgress(ui.speedRailSlider);
     setSpeedValue(ui.speedRailSlider.value, { persistImmediately: true });
   });
@@ -1834,37 +1863,37 @@ function wireEvents() {
   syncSliderProgress(ui.speedRailSlider);
 
   ui.generateButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Generate Script Button");
+    console.log("[TeleOFlow Action] Click Generate Script Button");
     generatePromptScript().catch(console.error);
   });
 
   ui.playButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Play Button");
+    console.log("[TeleOFlow Action] Click Play Button");
     if (isPlaying) return;
     play();
     focusPlaybackSurface();
   });
 
   ui.floatingStopButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Floating Stop Button");
+    console.log("[TeleOFlow Action] Click Floating Stop Button");
     stopPlayback(false);
     focusPlaybackSurface();
   });
 
   ui.floatingReplayButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Floating Replay Button");
+    console.log("[TeleOFlow Action] Click Floating Replay Button");
     replayFromStart();
     focusPlaybackSurface();
   });
 
   ui.floatingPauseButton.addEventListener("click", () => {
-    console.log(`[Flow Action] Click Floating Pause/Resume Button (currently isPaused=${isPaused})`);
+    console.log(`[TeleOFlow Action] Click Floating Pause/Resume Button (currently isPaused=${isPaused})`);
     togglePause();
     focusPlaybackSurface();
   });
 
   ui.inputButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Edit Script (Input) Button");
+    console.log("[TeleOFlow Action] Click Edit Script (Input) Button");
     openAuxWindow("input").catch((error) => {
       console.error(error);
       ui.statusLabel.textContent = t("tele.failedOpenInput", { error });
@@ -1872,7 +1901,7 @@ function wireEvents() {
   });
 
   ui.settingsButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Settings Button");
+    console.log("[TeleOFlow Action] Click Settings Button");
     openAuxWindow("settings").catch((error) => {
       console.error(error);
       ui.statusLabel.textContent = t("tele.failedOpenSettings", { error });
@@ -1880,7 +1909,7 @@ function wireEvents() {
   });
 
   ui.closeAppButton.addEventListener("click", () => {
-    console.log("[Flow Action] Click Close App Button");
+    console.log("[TeleOFlow Action] Click Close App Button");
     if (!invoke) {
       return;
     }
@@ -1893,19 +1922,19 @@ function wireEvents() {
 
   if (ui.pinButton) {
     ui.pinButton.addEventListener("click", () => {
-      console.log("[Flow Action] Click Pin / Drag Overlay Button");
+      console.log("[TeleOFlow Action] Click Pin / Drag Overlay Button");
       windowManager.toggleDragOverlay().catch(console.error);
     });
   }
   ui.collapseButton.addEventListener("click", () => {
     const viewState = viewStateController.getCurrentViewState();
     if (viewState === "SCRIPT_MANAGER_EXPANDED" || document.body.classList.contains("script-manager-open")) {
-      console.log("[Flow Action] Click Notch while Script Manager open -> Restoring Teleprompter & Collapsing Script Manager");
+      console.log("[TeleOFlow Action] Click Notch while Script Manager open -> Restoring Teleprompter & Collapsing Script Manager");
       viewStateController.setViewState("PROMPTER_EXPANDED").catch(console.error);
       return;
     }
     const targetState = viewState === "BOTH_MINIMIZED" ? "PROMPTER_EXPANDED" : "BOTH_MINIMIZED";
-    console.log(`[Flow Action] Click Collapse / Expand Toggle Button -> targetState=${targetState}`);
+    console.log(`[TeleOFlow Action] Click Collapse / Expand Toggle Button -> targetState=${targetState}`);
     viewStateController.setViewState(targetState).catch(console.error);
   });
 
@@ -2119,6 +2148,8 @@ async function bootFlowApp() {
 
     wireEvents();
 
+    windowAdjuster.bind().catch(console.error);
+
     startVoiceCommandHealthMonitor();
 
     setRemoteInboxDelegate({
@@ -2147,9 +2178,7 @@ async function bootFlowApp() {
 
     applyStoredWindowSettings().catch(console.error);
 
-    if (!(await resolveMicrosoftStoreBuild())) {
-      startAutomaticUpdater();
-    }
+    // Custom build: the automatic updater would silently replace it with the upstream release.
 
     scriptManager = createScriptManager({
       state,
@@ -2202,7 +2231,7 @@ async function bootFlowApp() {
 
     initializeDesktopWindowOpacityFade(document, false);
   } catch (error) {
-    console.error("Flow boot failed", error);
+    console.error("TeleOFlow boot failed", error);
   }
 }
 

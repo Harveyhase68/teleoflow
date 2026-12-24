@@ -36,7 +36,7 @@ export function createCompletionTracker({
 
   function handleUserManualScroll() {
     if (!isUserManualScrolling) {
-      console.log("[Flow Transition] Milestone Manual Scroll Engaged -> Auto-centering locked for 5 seconds");
+      console.log("[TeleOFlow Transition] Milestone Manual Scroll Engaged -> Auto-centering locked for 5 seconds");
     }
     isUserManualScrolling = true;
     if (userManualScrollTimer) {
@@ -45,7 +45,7 @@ export function createCompletionTracker({
     userManualScrollTimer = setTimeout(() => {
       isUserManualScrolling = false;
       userManualScrollTimer = null;
-      console.log(`[Flow Transition] Milestone Manual Scroll Timer Expired -> Smoothly re-centering to Section #${activeSectionIndex + 1}`);
+      console.log(`[TeleOFlow Transition] Milestone Manual Scroll Timer Expired -> Smoothly re-centering to Section #${activeSectionIndex + 1}`);
       centerActiveMilestone("smooth");
     }, 5000);
   }
@@ -74,7 +74,7 @@ export function createCompletionTracker({
       }
     }
     if (found !== activeSectionIndex) {
-      console.log(`[Flow Transition] Milestone Active Section Switched -> Section #${found + 1}: "${sections[found]?.title || ''}"`);
+      console.log(`[TeleOFlow Transition] Milestone Active Section Switched -> Section #${found + 1}: "${sections[found]?.title || ''}"`);
       activeSectionIndex = found;
       centerActiveMilestone("smooth");
     }

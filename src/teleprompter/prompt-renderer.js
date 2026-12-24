@@ -719,7 +719,7 @@ export function createPromptRenderer({
 
     const widthSize = basisWidth * 0.11;
     const heightSize = basisHeight * 0.18;
-    const baseSize = clamp(Math.min(widthSize, heightSize), 28, 120);
+    const baseSize = clamp(Math.min(widthSize, heightSize), 18, 120);
     const scale = (state.appearance?.textScale || defaultState.appearance.textScale) / 100;
     const minimumTextScale = 30;
     const minimumRenderedSize = Math.max(8, (baseSize * minimumTextScale) / 100);

@@ -23,7 +23,7 @@ async function syncTheme() {
   const isPro = await isProEdition();
   const versionEl = document.querySelector(".about-version");
   if (versionEl) {
-    versionEl.textContent = isPro ? "Flow Pro 2.0.0" : "Flow 2.0.0";
+    versionEl.textContent = isPro ? "TeleOFlow Pro 2.0.0" : "TeleOFlow 2.0.0";
   }
 
   const p2El = document.querySelector("[data-i18n-html='about.p2']");

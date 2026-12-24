@@ -46,5 +46,5 @@ export async function isProEdition() {
 }
 
 export function getEditionName(isPro) {
-  return isPro ? "Flow Pro" : "Flow";
+  return isPro ? "TeleOFlow Pro" : "TeleOFlow";
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "flow",
+  "productName": "TeleOFlow",
   "version": "2.0.0",
-  "identifier": "lumorez",
+  "identifier": "io.github.harveyhase68.teleoflow",
   "build": {
     "frontendDist": "../src"
   },
@@ -12,13 +12,14 @@
       {
         "label": "main",
         "url": "index.html",
-        "title": "Flow",
+        "title": "TeleOFlow",
         "width": 550,
         "height": 260,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
-        "resizable": false,
+        "resizable": true,
+        "minWidth": 414,
         "shadow": false,
         "skipTaskbar": true,
         "center": false,
@@ -27,7 +28,7 @@
       {
         "label": "splashscreen",
         "url": "splash.html",
-        "title": "Flow Splash",
+        "title": "TeleOFlow Splash",
         "width": 550,
         "height": 260,
         "decorations": false,
@@ -51,7 +52,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -64,7 +65,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwODBEMDc2Mzk5NzkyQQpSV1FxZVpsakJ3MElBd2pFS0s2Zm0rd2prdnM5NW1XakJCcVJkcGpkeHdEdUNZbnhDbUpsd0pOTAo=",
       "endpoints": [
-        "https://github.com/LumoRez07/Flow/releases/latest/download/latest.json"
+        "https://github.com/Harveyhase68/teleoflow/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

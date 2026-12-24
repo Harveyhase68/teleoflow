@@ -256,7 +256,8 @@ export function normalizeDesktopSettings(value, fallback) {
     hideFromCapture: value?.hideFromCapture ?? fallback.hideFromCapture,
     useSystemTray: value?.useSystemTray ?? fallback.useSystemTray,
     preventSleep: value?.preventSleep ?? fallback.preventSleep,
-    clickthroughShortcutEnabled: value?.clickthroughShortcutEnabled ?? fallback.clickthroughShortcutEnabled
+    clickthroughShortcutEnabled: value?.clickthroughShortcutEnabled ?? fallback.clickthroughShortcutEnabled,
+    ghostOpacity: value?.ghostOpacity ?? fallback.ghostOpacity
   };
 }
 
@@ -271,10 +272,10 @@ export function normalizeWindowSettings(value, fallback) {
   const x = parseLocaleNumber(merged.x);
   const y = parseLocaleNumber(merged.y);
 
-  merged.width = Number.isFinite(width) && width >= 400 && width <= 2200
+  merged.width = Number.isFinite(width) && width >= 320 && width <= 2200
     ? Math.round(width)
     : fallback.width;
-  merged.height = Number.isFinite(height) && height >= 200 && height <= 1400
+  merged.height = Number.isFinite(height) && height >= 150 && height <= 1400
     ? Math.round(height)
     : fallback.height;
   merged.x = Number.isFinite(x) ? Math.round(x) : fallback.x;

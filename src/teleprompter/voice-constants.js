@@ -110,7 +110,7 @@ export function createVoiceLanguageConfigs() {
     },
     "tr-TR": {
       language: "tr-TR",
-      wakeDisplay: "Selam Flow",
+      wakeDisplay: "Selam TeleOFlow",
       greetings: ["hey", "selam", "merhaba"],
       wake: ["flow", "flo", "flov"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "lütfen", "bir", "bu", "şimdi", "tamam"],
@@ -168,7 +168,7 @@ export function createVoiceLanguageConfigs() {
     },
     "de-DE": {
       language: "de-DE",
-      wakeDisplay: "Hallo Flow",
+      wakeDisplay: "Hallo TeleOFlow",
       greetings: ["hey", "hallo", "hi"],
       wake: ["flow", "flo", "flou"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "bitte", "jetzt", "okay", "mal"],
@@ -197,7 +197,7 @@ export function createVoiceLanguageConfigs() {
     },
     "fr-FR": {
       language: "fr-FR",
-      wakeDisplay: "Salut Flow",
+      wakeDisplay: "Salut TeleOFlow",
       greetings: ["salut", "bonjour", "hey"],
       wake: ["flow", "flo", "flot"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "s'il", "te", "plaît", "maintenant", "ok"],
@@ -226,7 +226,7 @@ export function createVoiceLanguageConfigs() {
     },
     "es-ES": {
       language: "es-ES",
-      wakeDisplay: "Hola Flow",
+      wakeDisplay: "Hola TeleOFlow",
       greetings: ["hola", "hey", "oye"],
       wake: ["flow", "flo", "flou"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "por", "favor", "ahora", "vale", "ok"],
@@ -255,7 +255,7 @@ export function createVoiceLanguageConfigs() {
     },
     "pt-BR": {
       language: "pt-BR",
-      wakeDisplay: "Olá Flow",
+      wakeDisplay: "Olá TeleOFlow",
       greetings: ["olá", "ola", "oi", "hey"],
       wake: ["flow", "flo", "flou"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "por", "favor", "agora", "ok", "beleza"],
@@ -284,7 +284,7 @@ export function createVoiceLanguageConfigs() {
     },
     "fi-FI": {
       language: "fi-FI",
-      wakeDisplay: "Hei Flow",
+      wakeDisplay: "Hei TeleOFlow",
       greetings: ["hei", "terve", "moro", "moi", "hey"],
       wake: ["flow", "flo", "flou"],
       filler: [...BASE_VOICE_COMMAND_FILLER_TOKENS, "ole", "hyvä", "nyt", "okei", "ok", "vain"],
