@@ -52,6 +52,9 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "resources/vosk/windows-x64/*.dll": "./"
+    },
     "createUpdaterArtifacts": false,
     "targets": "all",
     "icon": [
