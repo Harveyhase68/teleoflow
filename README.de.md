@@ -1,6 +1,6 @@
 # TeleOFlow
 
-[English](README.md) · **Deutsch**
+[English](README.md) · **Deutsch** · [Español](README.es.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Türkçe](README.tr.md) · [Suomi](README.fi.md) · [العربية](README.ar.md)
 
 Ein schlanker Teleprompter für Windows, gebaut mit Rust und Tauri, für Videoaufnahmen, während man in anderen Programmen weiterarbeitet.
 
